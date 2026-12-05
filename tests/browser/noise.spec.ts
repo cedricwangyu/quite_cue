@@ -6,13 +6,13 @@ test("historical estimates match API statistics and respond to period controls",
   await expect(history.getByText("Synthetic Data", { exact: true })).toBeVisible();
   await expect(history.getByText("Based on synthetic demonstration data.", { exact: false })).toBeVisible();
   for (const [dayType, timePeriod] of [["Weekday", "Morning"], ["Weekday", "Afternoon"], ["Weekend", "Evening"]]) {
-    await page.getByLabel("Day type (UTC)").selectOption(dayType);
-    await page.getByLabel("Time period (UTC)").selectOption(timePeriod);
+    await page.getByLabel("Day type (Pacific Time)").selectOption(dayType);
+    await page.getByLabel("Time period (Pacific Time)").selectOption(timePeriod);
     const response = await request.get(`/api/workspaces/1/noise-estimate?dayType=${dayType}&timePeriod=${timePeriod}`);
     const { estimate, overview } = await response.json();
     await expect(history.locator(".noise-level")).toHaveText(estimate.estimatedNoiseLevel);
     await expect(history.getByTestId("noise-sample-count")).toHaveText(String(estimate.sampleCount));
-    await expect(history.getByText(`${dayType} / ${timePeriod} (UTC)`, { exact: true })).toBeVisible();
+    await expect(history.getByText(`${dayType} / ${timePeriod} (Pacific Time)`, { exact: true })).toBeVisible();
     await expect(history.locator(".noise-summary")).toContainText(estimate.confidenceLabel);
     for (const period of overview) {
       const item = history.locator(".noise-overview li").filter({ has: page.getByText(period.timePeriod, { exact: true }) });
@@ -35,9 +35,9 @@ test("insufficient samples never fabricate a period estimate", async ({ page }) 
   await expect(history.locator(".noise-level")).toHaveText("Insufficient Data");
   await expect(history.getByTestId("noise-sample-count")).toHaveText("2");
   await expect(history.getByText("Not enough historical feedback to estimate noise for this period.")).toBeVisible();
-  await page.getByLabel("Day type (UTC)").selectOption("Weekend");
-  await page.getByLabel("Time period (UTC)").selectOption("Evening");
-  await expect(history.getByText("Weekend / Evening (UTC)", { exact: true })).toBeVisible();
+  await page.getByLabel("Day type (Pacific Time)").selectOption("Weekend");
+  await page.getByLabel("Time period (Pacific Time)").selectOption("Evening");
+  await expect(history.getByText("Weekend / Evening (Pacific Time)", { exact: true })).toBeVisible();
   await expect(history.locator(".noise-level")).toHaveText("Insufficient Data");
   await expect(history.locator("meter.no-samples")).toHaveCount(3);
 });
@@ -81,13 +81,13 @@ test("rapid period changes cannot let an older response replace the current esti
   await page.goto("/workspaces/1");
   const history = page.getByRole("region", { name: "Historical Noise Estimation" });
   await expect(history.locator(".noise-level")).toBeVisible();
-  await page.getByLabel("Time period (UTC)").selectOption("Afternoon");
+  await page.getByLabel("Time period (Pacific Time)").selectOption("Afternoon");
   await requested;
-  await page.getByLabel("Time period (UTC)").selectOption("Evening");
-  await expect(history.getByText("Weekday / Evening (UTC)", { exact: true })).toBeVisible();
+  await page.getByLabel("Time period (Pacific Time)").selectOption("Evening");
+  await expect(history.getByText("Weekday / Evening (Pacific Time)", { exact: true })).toBeVisible();
   release();
   await completed;
-  await expect(history.getByText("Weekday / Evening (UTC)", { exact: true })).toBeVisible();
+  await expect(history.getByText("Weekday / Evening (Pacific Time)", { exact: true })).toBeVisible();
   await expect(history.locator(".noise-overview li[aria-current]")).toContainText("Evening");
 });
 

@@ -38,6 +38,15 @@ export function createSchema(database: DatabaseSync): void {
   CREATE INDEX IF NOT EXISTS feedback_review_status ON noise_feedback(review_status);`);
 }
 
+/** Insert or update in place (keeps feedback foreign keys). Refuses to flip a record between demo and real. */
+export function upsertWorkspace(database: DatabaseSync, workspace: Workspace): void {
+  const existing = database.prepare("SELECT is_demo FROM workspaces WHERE id = ?").get(workspace.id);
+  if (existing && existing.is_demo !== workspace.is_demo) throw new Error("ID conflicts with the opposite synthetic/real marker; choose another ID.");
+  const updates = columns.filter(column => column !== "id" && column !== "is_demo");
+  database.prepare(`INSERT INTO workspaces (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${updates.map(column => `${column}=excluded.${column}`).join(",")}`)
+    .run(...columns.map(column => workspace[column]));
+}
+
 export function insertWorkspace(database: DatabaseSync, workspace: Workspace): void {
   database.prepare(`INSERT INTO workspaces (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`).run(...columns.map(column => workspace[column]));
 }

@@ -2,17 +2,17 @@
 
 ## Scope and Evidence
 
-This is a working course demonstration using Synthetic workspace and feedback data only. No real observations, venue investigation, user submissions, human evidence review, or source authenticity verification have occurred. Synthetic `approved` rows are calculation fixtures, not proof of human moderation. Historical estimates are not live measurements, ML output, validated predictions, or a change to existing task rankings.
+This is a working course demonstration. Demo workspaces use Synthetic feedback; the six real Palo Alto venues use generated estimates (from the team's in-person observations, or Google Popular Times busyness), not observations. No on-site noise measurement, user submissions, human evidence review, or source authenticity verification has occurred. Synthetic `approved` rows are calculation fixtures, not proof of human moderation. Historical estimates are not live measurements, ML output, validated predictions, or a change to existing task rankings.
 
 The detail panel supports Weekday/Weekend and Morning/Afternoon/Evening selection, sample counts, count-based confidence, source/timestamp metadata, and a three-period historical overview. Bars are computed from the same eligible historical feedback as the selected estimate. Loading, error/retry, and Insufficient Data states are explicit. Re-selecting the current option must not leave the panel stuck loading.
 
 ## Eligibility and Buckets
 
-The public service first resolves a published workspace, then reads approved feedback matching its ID and Synthetic marker. `workspaces.is_demo` is the preserved legacy Synthetic marker; feedback has explicit `is_synthetic` and `source_type`. Synthetic and real sources are not pooled by the public service. The low-level calculation type can describe `mixed`, but that is not a public-service mixing policy.
+The public service first resolves a published workspace, then reads its approved feedback. `workspaces.is_demo` is the preserved legacy Synthetic marker; feedback has explicit `is_synthetic` and `source_type`. Synthetic and real sources are never pooled: a demo workspace uses Synthetic feedback only; a real workspace uses its reviewed real feedback once it has any (approved, nonblank `source_reference`), and until then falls back to its **generated estimates** (Synthetic rows created by `npm run db:real`). Responses then carry the notice "Based on generated estimates (see the source note), not individual on-site observations." and the UI labels the panel "Estimated Data". The low-level calculation type can describe `mixed`, but that is not a public-service mixing policy.
 
 The default window is the past 90 elapsed days: `now - 90 * 86,400,000 <= observed_at <= now`. Submitted timestamps must also be valid and no later than `now`. Import validation additionally guarantees `observed_at <= submitted_at`. Pending/rejected records, future observations/submissions, expired observations, and wrong-workspace/source records are excluded. Approved real feedback without a nonblank source reference is also excluded.
 
-Buckets use **observation time in UTC**, not submission time, the browser timezone, or local opening hours:
+Buckets use **observation time in Pacific time (America/Los_Angeles, PST/PDT)**, not submission time, the browser timezone, or opening hours. Stored timestamps remain canonical UTC; only bucketing and display use Pacific time:
 
 | Dimension | Exact membership |
 | --- | --- |
@@ -66,7 +66,7 @@ The successful response has exactly these top-level members:
 | `estimatedNoiseLevel` | Quiet, Moderate, Lively, or null |
 | `sampleCount` | Eligible samples in this exact bucket |
 | `confidenceLabel` | Count-based label from the table above |
-| `dayType`, `timePeriod` | Selected UTC bucket |
+| `dayType`, `timePeriod` | Selected Pacific-time bucket |
 | `calculatedAt` | Calculation reference timestamp, not observation time |
 | `lastUpdated` | Latest eligible submission timestamp, or null for zero samples |
 | `dataSource` | `synthetic`, `real`, or `none` in this source-isolated service |
@@ -123,4 +123,4 @@ npm run db:synthetic -- --clear
 
 Final V0.2 checks passed 45 Node tests and 28 full-suite browser tests on desktop/mobile-sized Chromium, including ten historical-noise browser checks. TypeScript, ESLint, production build and dependency audit also passed. Full evidence is tracked in [VERIFICATION.md](VERIFICATION.md). The focused run initially exposed a repeated-selection loading bug, which was corrected and rerun successfully as recorded in [AI_CORRECTION_LOG.md](AI_CORRECTION_LOG.md). Additional regressions cover V0.1 database upgrades and delayed older responses after rapid period changes.
 
-No dedicated SAST is configured, and Semgrep/CodeQL are not installed locally. There is no formal load test, human PR review, human usability study, real-device browser result, Windows hardware result, or remote CI proof. UTC buckets do not model venue-local behavior. Sample counts do not validate accuracy, representativeness, or authenticity. Real collection is not a V0.2 deliverable.
+No dedicated SAST is configured, and Semgrep/CodeQL are not installed locally. There is no formal load test, human PR review, human usability study, real-device browser result, Windows hardware result, or remote CI proof. Buckets assume every venue is in the Pacific time zone. Sample counts do not validate accuracy, representativeness, or authenticity. Real collection is not a V0.2 deliverable.

@@ -1,6 +1,6 @@
 # Quiet Cue V0.2
 
-Quiet Cue is a task-based study and workspace discovery platform developed by Software Engineering Group 6. V0.2 is a working course demonstration using **Synthetic workspaces and Synthetic historical noise feedback only**. All current venue records and feedback are fictional. No real data collection, field investigation, source verification, or human evidence review has occurred; generated records must not be presented as such.
+Quiet Cue is a task-based study and workspace discovery platform developed by Software Engineering Group 6. V0.3 is a working course demonstration. It contains **11 fictional demo workspaces** (labeled Demo Data, with Synthetic noise feedback) and **6 real Palo Alto venues** (`npm run db:real`): the Sofia University study room, assessed in person by the team during in-person class sessions, and five nearby cafés taken from their Google Maps listings on 2026-12-05. The real venues' noise history is a **generated estimate** (from the team's in-person observations, or from Google Popular Times busyness), stored as Synthetic feedback and labeled "Estimated Data" / "Generated estimate" in the UI. It is not on-site measurement, and generated records must not be presented as observations.
 
 ## Technology Stack
 
@@ -18,6 +18,7 @@ Quiet Cue is a task-based study and workspace discovery platform developed by So
 - Deterministic scoring and explanations for Quiet Study, Group Discussion, and Remote Work.
 - Ordering by descending score, case-insensitive name, then ascending numeric ID. Without a task, results are ordered by name.
 - Workspace details, provenance, Unknown values, and warnings for records older than 90 UTC calendar days.
+- Noise day types and periods (Weekday/Weekend, Morning/Afternoon/Evening) follow **Pacific time** (America/Los_Angeles), because all venues are in Palo Alto.
 - URL-persisted filters and search restoration when returning from details, plus loading, empty, error, and retry states.
 - Parameterized SQL, safe React text rendering, strict enum validation, and read-only APIs.
 - Separate Synthetic seeding, transactional workspace/feedback imports, provenance field validation, and dataset audits. Real-data import support is retained for a future workflow, not evidence of current collection.
@@ -140,7 +141,7 @@ npm run test:e2e
 npm audit
 ```
 
-Browser tests automatically start a temporary development server on port **3100** and stop it afterward. Ensure that port is available and run `npm run db:demo` first. Tests cover desktop Chromium and mobile-sized Chromium, not real iOS Safari. Screenshots and failure traces are written to `test-results/`, which is excluded from Git.
+Browser tests automatically seed their own demo-only database (`data/e2e-demo.sqlite`), start a temporary development server on port **3100**, and stop it afterward, so real venues in your local database do not affect them. Ensure that port is available. Tests cover desktop Chromium and mobile-sized Chromium, not real iOS Safari. Screenshots and failure traces are written to `test-results/`, which is excluded from Git.
 
 The GitHub Actions configuration in `.github/workflows/ci.yml` runs the same checks on Ubuntu and Windows runners. Local macOS checks have been executed. Windows hardware and remote CI results must be verified after the team runs the application or pushes the repository; the configuration alone is not evidence of a pass.
 
@@ -155,12 +156,16 @@ npm run db:import -- --synthetic data/synthetic-workspaces.template.json
 npm run db:feedback:import -- data/noise-feedback.template.json
 npm run db:synthetic -- --seed 2101
 npm run db:synthetic -- --clear
+npm run db:real
+npm run db:real -- --now 2026-12-06T20:00:00Z
 npm run db:audit
 ```
 
 The workspace template explicitly sets `is_demo: 1`; the feedback template explicitly sets `is_synthetic: 1` and `source_type: "synthetic"`. Import workspace 301 before its example feedback. The feedback template's fixed January timestamp illustrates the format and may be outside the history window; it is not fresh evidence. Feedback imports insert only, so repeating the same file fails on duplicate IDs or natural keys. Workspace imports atomically upsert matching-marker IDs without deleting referenced workspaces; duplicate batch IDs and opposite-marker conflicts reject the batch.
 
-`db:synthetic` regenerates Synthetic feedback only for the existing `is_demo = 1` workspace list; it does not recreate workspaces or change their fields. It replaces Synthetic feedback, including imported Synthetic feedback. Optional `--seed` and `--now` have the same meaning as in `db:demo`. `--clear` removes Synthetic feedback and Synthetic workspaces; real records are not deleted. Foreign-key `RESTRICT` prevents deletion when a retained feedback dependency exists and rolls back the operation.
+`db:synthetic` regenerates Synthetic feedback only for the existing `is_demo = 1` workspace list; it does not recreate workspaces or change their fields. It replaces Synthetic feedback, including imported Synthetic feedback. Optional `--seed` and `--now` have the same meaning as in `db:demo`. `--clear` removes demo-venue Synthetic feedback and Synthetic workspaces; real records and their generated estimates are not deleted.
+
+`db:real` upserts the real venues in `data/real-records.json` and regenerates their noise estimates from `data/real-noise-profiles.json` (one sample per open hour over the 7 days before `--now`, Pacific time; Popular Times busyness below 40% = Quiet, 40–69% = Moderate, 70%+ = Lively). It is safe to re-run, and should be re-run before a demo so the estimates stay inside the 90-day window. A real venue shows these estimates only until it has reviewed real feedback. Foreign-key `RESTRICT` prevents deletion when a retained feedback dependency exists and rolls back the operation.
 
 The legacy workspace marker `is_demo` is preserved and means Synthetic in V0.2. Feedback uses explicit `is_synthetic` and `source_type` fields. Imports enforce matching workspace/feedback markers, canonical UTC timestamps, and atomic rollback. Approved real feedback would additionally require `source_reference` and human evidence review; a reference passing validation does not establish authenticity.
 
@@ -187,7 +192,7 @@ The noise endpoint accepts **only** `dayType` (`Weekday` or `Weekend`) and `time
 ```text
 src/app/                 Pages, layouts, read-only API routes
 src/components/          Catalog, workspace cards, historical noise, retry controls
-src/lib/                 Shared types, validation, ranking, freshness, UTC buckets
+src/lib/                 Shared types, validation, ranking, freshness, Pacific-time buckets
 src/server/              SQLite, catalog, noise estimation, validation, Synthetic data
 scripts/                 Synthetic seed/lifecycle, workspace/feedback import, audit
 data/                    Synthetic templates and future real-record format template
@@ -204,7 +209,7 @@ docs/                    Architecture, noise estimation, verification, AI correc
 - The repository SPMP was reviewed, but SRS v2.0 and the original ADR-001 were not supplied. Scoring follows the development request; the implementation architecture notes do not replace or formally approve the original ADR.
 - Formal load testing, a five-person usability study, human PR review, real-device Safari testing, and remote deployment have not been performed.
 - No dedicated SAST workflow is configured; Semgrep and CodeQL are not installed locally. ESLint and dependency auditing are not substitutes for SAST. No Windows hardware or remote CI pass is claimed.
-- Historical estimates use exact UTC buckets and a simple ordinal mean, not live monitoring or ML. Confidence labels describe sample counts, not measured predictive accuracy; fixed fixtures age out.
+- Historical estimates use exact Pacific-time buckets and a simple ordinal mean, not live monitoring or ML. Confidence labels describe sample counts, not measured predictive accuracy; fixed fixtures age out.
 - Full-catalog loading and synchronous SQLite suit a small course demonstration. Pagination is not implemented, and no performance target is claimed.
 - Google Fonts is an optional external request. Offline use falls back to installed fonts; core data and images are local.
 - All venue images illustrate categories. They do not represent actual venue photographs, including for future imported records.

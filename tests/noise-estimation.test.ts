@@ -1,26 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyDay, classifyPeriod, dayTypes, timePeriods, type NoiseFeedback } from "../src/lib/noise.ts";
+import { classifyDay, classifyPeriod, dayTypes, formatPacific, timePeriods, zonedTime, type NoiseFeedback } from "../src/lib/noise.ts";
 import { estimateNoise } from "../src/server/noise-estimation.ts";
 
-const now = new Date("2026-11-16T10:00:00.000Z");
+const now = new Date("2026-11-16T18:00:00.000Z");
 const sample: NoiseFeedback = {
-  id: 1, workspace_id: 1, noise_level: "Quiet", observed_at: "2026-11-16T09:00:00Z",
-  submitted_at: "2026-11-16T09:30:00Z", source_type: "synthetic", is_synthetic: 1,
+  id: 1, workspace_id: 1, noise_level: "Quiet", observed_at: "2026-11-16T17:00:00Z",
+  submitted_at: "2026-11-16T17:30:00Z", source_type: "synthetic", is_synthetic: 1,
   review_status: "approved", source_reference: null,
 };
 const records = (count: number, changes: Partial<NoiseFeedback> = {}) =>
   Array.from({ length: count }, (_, index) => ({ ...sample, id: index + 1, ...changes }));
 const estimate = (feedback: NoiseFeedback[]) => estimateNoise(1, feedback, "Weekday", "Morning", { now });
 
-test("UTC day and period boundaries exclude overnight hours", () => {
+test("Pacific day and period boundaries exclude overnight hours (PST and PDT)", () => {
   for (const [hour, expected] of [[0, null], [5, null], [6, "Morning"], [11, "Morning"], [12, "Afternoon"], [17, "Afternoon"], [18, "Evening"], [23, "Evening"]] as const) {
-    assert.equal(classifyPeriod(new Date(`2026-11-16T${String(hour).padStart(2, "0")}:00:00Z`)), expected);
+    // November is PST (UTC-8); July is PDT (UTC-7).
+    assert.equal(classifyPeriod(new Date(`2026-11-16T${String(hour).padStart(2, "0")}:00:00-08:00`)), expected);
+    assert.equal(classifyPeriod(new Date(`2026-07-15T${String(hour).padStart(2, "0")}:00:00-07:00`)), expected);
   }
   for (let offset = 0; offset < 7; offset++) {
-    assert.equal(classifyDay(new Date(Date.UTC(2026, 10, 16 + offset))), offset < 5 ? "Weekday" : "Weekend");
+    // 2026-11-16 is a Monday; 23:30 Pacific is already the next day in UTC.
+    assert.equal(classifyDay(new Date(Date.parse(`2026-11-${16 + offset}T23:30:00-08:00`))), offset < 5 ? "Weekday" : "Weekend");
   }
-  assert.equal(classifyPeriod(new Date("2026-11-16T14:00:00+08:00")), "Morning");
+  assert.equal(classifyPeriod(new Date("2026-11-16T17:00:00Z")), "Morning");
+  assert.equal(zonedTime(2026, 11, 16, 9).toISOString(), "2026-11-16T17:00:00.000Z");
+  assert.equal(zonedTime(2026, 7, 15, 9).toISOString(), "2026-07-15T16:00:00.000Z");
+  assert.equal(formatPacific("2026-11-16T17:05:00.000Z"), "2026-11-16 09:05 PT");
 });
 
 test("sample count boundaries control confidence and suppress insufficient averages", () => {
@@ -50,11 +56,11 @@ test("numeric noise mappings use exact 1.5 and 2.5 thresholds", () => {
 test("filters reject stale, future, invalid, unapproved and other buckets without fallback", () => {
   const excluded: Partial<NoiseFeedback>[] = [
     { workspace_id: 2 }, { review_status: "pending" }, { review_status: "rejected" },
-    { observed_at: "2026-11-17T09:00:00Z" }, { submitted_at: "2026-11-17T09:00:00Z" },
+    { observed_at: "2026-11-17T17:00:00Z" }, { submitted_at: "2026-11-17T17:00:00Z" },
     { observed_at: "invalid" }, { submitted_at: "invalid" },
-    { observed_at: "2026-08-18T09:59:59.999Z" },
-    { observed_at: "2026-11-14T09:00:00Z" }, { observed_at: "2026-11-16T05:59:59Z" },
-    { observed_at: "2026-11-13T12:00:00Z" }, { observed_at: "2026-11-13T18:00:00Z" },
+    { observed_at: "2026-08-18T17:59:59.999Z" },
+    { observed_at: "2026-11-14T17:00:00Z" }, { observed_at: "2026-11-16T13:59:59Z" },
+    { observed_at: "2026-11-13T20:00:00Z" }, { observed_at: "2026-11-14T02:00:00Z" },
     { is_synthetic: 0, source_type: "user_feedback", source_reference: null },
     { is_synthetic: 0, source_type: "field_observation", source_reference: "  " },
   ];
@@ -67,7 +73,7 @@ test("filters reject stale, future, invalid, unapproved and other buckets withou
 
 test("rolling history includes exact endpoints and supports configured duration", () => {
   const feedback = [
-    { ...sample, observed_at: "2026-08-18T10:00:00Z" },
+    { ...sample, observed_at: "2026-08-18T18:00:00Z" },
     { ...sample, observed_at: now.toISOString(), submitted_at: now.toISOString() },
     sample,
   ];
@@ -78,12 +84,12 @@ test("rolling history includes exact endpoints and supports configured duration"
 
 test("matching samples determine sources, latest submission and deterministic output without mutation", () => {
   const real = { ...sample, is_synthetic: 0 as const, source_type: "field_observation" as const, source_reference: "field-1" };
-  const feedback = [real, { ...sample, submitted_at: "2026-11-16T09:45:00Z" }, real];
+  const feedback = [real, { ...sample, submitted_at: "2026-11-16T17:45:00Z" }, real];
   const before = structuredClone(feedback);
   const result = estimate(feedback);
   assert.equal(result.dataSource, "mixed");
   assert.equal(result.isSynthetic, true);
-  assert.equal(result.lastUpdated, "2026-11-16T09:45:00.000Z");
+  assert.equal(result.lastUpdated, "2026-11-16T17:45:00.000Z");
   assert.equal(result.calculatedAt, now.toISOString());
   assert.deepEqual(result, estimate(feedback.toReversed()));
   assert.deepEqual(feedback, before);
@@ -97,7 +103,7 @@ test("matching samples determine sources, latest submission and deterministic ou
 test("each day and period selects only its exact bucket", () => {
   const feedback = dayTypes.flatMap((dayType, dayIndex) => timePeriods.flatMap((period, periodIndex) =>
     records(3, {
-      observed_at: `2026-11-${dayType === "Weekday" ? "09" : "14"}T${["06", "12", "18"][periodIndex]}:00:00Z`,
+      observed_at: zonedTime(2026, 11, dayType === "Weekday" ? 9 : 14, [6, 12, 18][periodIndex]).toISOString(),
       noise_level: period === "Morning" ? "Quiet" : period === "Afternoon" ? "Moderate" : "Lively",
       id: dayIndex * 3 + periodIndex + 1,
     })));
@@ -116,9 +122,9 @@ test("lastUpdated uses submission order and sources ignore excluded samples", ()
   const real = { ...sample, is_synthetic: 0 as const, source_type: "user_feedback" as const, source_reference: "feedback-1" };
   const result = estimate([
     real,
-    { ...real, observed_at: "2026-11-13T06:00:00Z", submitted_at: now.toISOString() },
+    { ...real, observed_at: "2026-11-13T14:00:00Z", submitted_at: now.toISOString() },
     { ...sample, review_status: "rejected" },
-    { ...sample, observed_at: "2026-11-14T09:00:00Z" },
+    { ...sample, observed_at: "2026-11-14T17:00:00Z" },
   ]);
   assert.equal(result.sampleCount, 2);
   assert.equal(result.lastUpdated, now.toISOString());

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createSchema, insertWorkspace } from "../src/server/schema.ts";
 import { demoData } from "../src/server/demo-data.ts";
-import { dayTypes, historicalNotice, syntheticNotice, timePeriods } from "../src/lib/noise.ts";
+import { dayTypes, historicalNotice, syntheticNotice, timePeriods, zonedParts, zonedTime } from "../src/lib/noise.ts";
 import { NoiseEstimationService } from "../src/server/noise-estimation.ts";
 import { withDatabase } from "../src/server/database.ts";
 import { GET } from "../src/app/api/workspaces/[id]/noise-estimate/route.ts";
@@ -24,10 +24,11 @@ test("noise service and API isolate sources, validate input, and keep storage re
   const insert = database.prepare(`INSERT INTO noise_feedback
     (workspace_id, noise_level, observed_at, submitted_at, source_type, is_synthetic, review_status, source_reference)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
-  const anchor = new Date();
-  anchor.setUTCHours(9, 0, 0, 0);
-  anchor.setUTCDate(anchor.getUTCDate() - 7);
-  while ([0, 6].includes(anchor.getUTCDay())) anchor.setUTCDate(anchor.getUTCDate() - 1);
+  // A weekday 9:00 AM Pacific, about a week ago.
+  const today = zonedParts(new Date());
+  let back = 7;
+  while ([0, 6].includes(new Date(Date.UTC(today.year, today.month - 1, today.day - back)).getUTCDay())) back++;
+  const anchor = zonedTime(today.year, today.month, today.day - back, 9);
   for (const workspaceId of [1, 2, 3]) {
     for (let index = 0; index < 3; index++) {
       const observed = new Date(anchor.getTime() + index * 60_000).toISOString();

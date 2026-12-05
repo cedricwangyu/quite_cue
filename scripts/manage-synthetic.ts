@@ -19,7 +19,7 @@ try {
   createSchema(database);
   database.exec("BEGIN IMMEDIATE");
   if (values.clear) {
-    database.exec("DELETE FROM noise_feedback WHERE is_synthetic = 1");
+    database.exec("DELETE FROM noise_feedback WHERE is_synthetic = 1 AND workspace_id IN (SELECT id FROM workspaces WHERE is_demo = 1)");
     database.exec("DELETE FROM workspaces WHERE is_demo = 1");
     console.log("Cleared synthetic feedback and fictional workspaces. No real records deleted.");
   } else {

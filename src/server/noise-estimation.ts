@@ -1,5 +1,5 @@
 import {
-  classifyDay, classifyPeriod, historicalNotice, syntheticNotice, timePeriods,
+  classifyDay, classifyPeriod, estimatedNotice, historicalNotice, syntheticNotice, timePeriods,
   type DayType, type NoiseEstimate, type NoiseFeedback, type TimePeriod,
 } from "../lib/noise.ts";
 import { getWorkspace } from "./catalog.ts";
@@ -89,15 +89,20 @@ export class NoiseEstimationService {
         const workspace = getWorkspace(workspaceId, database);
         if (!workspace) return null;
         const feedback = database.prepare(`SELECT * FROM noise_feedback
-          WHERE workspace_id = ? AND review_status = 'approved' AND is_synthetic = ?`)
-          .all(workspaceId, workspace.is_demo) as unknown as NoiseFeedback[];
+          WHERE workspace_id = ? AND review_status = 'approved'`)
+          .all(workspaceId) as unknown as NoiseFeedback[];
+        // Sources are never pooled. Demo venues use Synthetic data only. A real venue uses its reviewed real
+        // feedback once it has any; until then it falls back to clearly labeled generated estimates.
+        const hasReal = feedback.some(record => record.is_synthetic === 0 && Boolean(record.source_reference?.trim()));
+        const useSynthetic = workspace.is_demo === 1 || !hasReal;
         const overview = timePeriods.map(period => estimateNoise(workspaceId, feedback, dayType, period, {
-          ...options, isSynthetic: workspace.is_demo === 1,
+          ...options, isSynthetic: useSynthetic,
         }));
+        const generated = overview.some(estimate => estimate.isSynthetic);
         return {
           estimate: overview[timePeriods.indexOf(timePeriod)],
           overview,
-          notices: [historicalNotice, ...(overview.some(estimate => estimate.isSynthetic) ? [syntheticNotice] : [])],
+          notices: [historicalNotice, ...(generated ? [workspace.is_demo === 1 ? syntheticNotice : estimatedNotice] : [])],
         };
       } finally {
         database.exec("ROLLBACK");

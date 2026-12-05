@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import { databasePath } from "../src/server/database.ts";
-import { columns, createSchema } from "../src/server/schema.ts";
+import { createSchema, upsertWorkspace } from "../src/server/schema.ts";
 import { validateRealRecord, validateSyntheticRecord } from "../src/server/data-validation.ts";
 
 const { values, positionals } = parseArgs({ options: { synthetic: { type: "boolean", default: false } }, allowPositionals: true });
@@ -17,8 +17,6 @@ const database = new DatabaseSync(path);
 try {
   createSchema(database);
   database.exec("BEGIN IMMEDIATE");
-  const updates = columns.filter(column => column !== "id" && column !== "is_demo");
-  const upsert = database.prepare(`INSERT INTO workspaces (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${updates.map(column => `${column}=excluded.${column}`).join(",")}`);
   const seen = new Set<number>();
   const now = new Date();
   for (const [index, raw] of input.entries()) {
@@ -26,9 +24,7 @@ try {
       const record = (values.synthetic ? validateSyntheticRecord : validateRealRecord)(raw, now);
       if (seen.has(record.id)) throw new Error("Duplicate ID in import.");
       seen.add(record.id);
-      const existing = database.prepare("SELECT is_demo FROM workspaces WHERE id = ?").get(record.id);
-      if (existing && existing.is_demo !== record.is_demo) throw new Error("ID conflicts with the opposite synthetic/real marker; choose another ID.");
-      upsert.run(...columns.map(column => record[column]));
+      upsertWorkspace(database, record);
     } catch (error) {
       throw new Error(`Record ${index + 1} (id ${JSON.stringify(raw?.id) ?? "unknown"}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
