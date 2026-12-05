@@ -11,3 +11,7 @@ These Unsplash photographs illustrate workspace categories, not the fictional De
 | community.jpg | https://images.unsplash.com/photo-1497366811353-6870744d04b2 |
 
 Downloaded with `w=1400&q=85&fit=crop`. Review image suitability and Unsplash usage terms before a public release. Campus and community images are generic indoor study/work interiors, not location-specific photographs.
+
+## Final Preparation Review Boundary
+
+The five local files exist and browser rendering checks retain illustrative labels. Official Unsplash license retrieval returned HTTP 401 during this preparation; no successful legal or asset-specific rights review is claimed. Photographer attribution/canonical pages and rights covering recognizable people, property, artwork or trademarks remain Pending Human Confirmation. See [Dependency Licenses and IP Review](../../docs/DEPENDENCY_LICENSES.md). Do not convert these CDN source URLs into fabricated venue evidence or an approved licensing statement.

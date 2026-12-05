@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-05T08:09:46.202Z",
+  "release": "0.3.0",
+  "environment": {
+    "node": "v22.23.4",
+    "platform": "darwin",
+    "arch": "arm64",
+    "osRelease": "25.5.0",
+    "cpu": "Apple M5"
+  },
+  "target": "http://127.0.0.1:3000",
+  "publicWorkspaceCount": 11,
+  "concurrency": 1,
+  "mode": "Local next start; warm loopback HTTP including JSON consumption, not an SLA or load test.",
+  "results": [
+    {
+      "path": "/api/workspaces?search=Willow&task=Quiet%20Study",
+      "warmupRequests": 5,
+      "measuredRequests": 30,
+      "successfulMeasurements": 30,
+      "errors": [],
+      "milliseconds": {
+        "min": 0.498,
+        "p50": 0.771,
+        "p95": 1.289,
+        "max": 1.637
+      }
+    },
+    {
+      "path": "/api/workspaces/1",
+      "warmupRequests": 5,
+      "measuredRequests": 30,
+      "successfulMeasurements": 30,
+      "errors": [],
+      "milliseconds": {
+        "min": 0.477,
+        "p50": 0.573,
+        "p95": 0.86,
+        "max": 1.202
+      }
+    },
+    {
+      "path": "/api/workspaces/1/noise-estimate",
+      "warmupRequests": 5,
+      "measuredRequests": 30,
+      "successfulMeasurements": 30,
+      "errors": [],
+      "milliseconds": {
+        "min": 0.557,
+        "p50": 0.634,
+        "p95": 1.108,
+        "max": 1.288
+      }
+    }
+  ]
+}

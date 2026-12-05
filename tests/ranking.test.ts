@@ -60,3 +60,9 @@ test("search length is validated before trimming whitespace", () => {
   assert.equal(parseFilters(new URLSearchParams({ search: accepted })).search, "a".repeat(98));
   assert.throws(() => parseFilters(new URLSearchParams({ search: rejected })), InputError);
 });
+
+test("search length counts UTF-16 units rather than visible characters", () => {
+  const accepted = "\u{1f4da}".repeat(50);
+  assert.equal(parseFilters(new URLSearchParams({ search: accepted })).search, accepted);
+  assert.throws(() => parseFilters(new URLSearchParams({ search: accepted + "a" })), InputError);
+});

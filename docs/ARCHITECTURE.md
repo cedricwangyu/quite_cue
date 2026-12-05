@@ -1,10 +1,10 @@
-# V0.2 Architecture Notes
+# V0.3.0 Architecture Notes
 
 ## Baseline
 
 The repository's QuietCue_6_SPMP.pdf was reviewed. The implementation uses Next.js and SQLite, explainable deterministic recommendations, a safe read-only catalog, and provenance validation. The requested first release focuses on working core features; schedule dates do not block implementation. SRS v2.0 and the original ADR-001 were not supplied. These are implementation notes, not a reconstruction or replacement of the original ADR.
 
-V0.2 preserves the V0.1 catalog, filtering, scoring, provenance display, Unknown values, freshness warnings, and cross-platform Node setup. It adds historical noise estimation using exclusively Synthetic demonstration workspaces and feedback. No real collection, investigation, human evidence review, or authenticity verification has occurred. Earlier real-dataset targets are future scope, not V0.2 acceptance requirements.
+V0.3.0 preserves the V0.1 catalog and V0.2 historical estimation, with security headers, strict public reads, dependency gates and final handoff materials. All default demonstration workspaces and feedback are Synthetic. No real collection, investigation, human evidence review or authenticity verification is claimed. Earlier real-dataset targets are future scope, not current acceptance requirements. Five [retrospective ADR drafts](adr) now describe implemented choices and alternatives; they are not recovered original minutes or approved decisions.
 
 ## Request Flow
 
@@ -106,4 +106,6 @@ The strict GET endpoint defaults to `Weekday` and `Morning`, returns `{ estimate
 
 ## Evidence Boundaries
 
-Local verification so far includes 44 passing Node tests and eight passing focused historical-noise browser checks. Full end-to-end verification is recorded separately in [VERIFICATION.md](VERIFICATION.md), without a full-suite result claimed here. Desktop/mobile-sized Chromium is not real-device coverage. No formal load study, human PR review, usability study, Windows hardware run, or remote CI pass is claimed. No dedicated SAST is configured, and Semgrep/CodeQL are not installed locally; lint and dependency audits do not establish SAST coverage.
+Current command results are in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md); unchanged earlier results are in [VERIFICATION.md](VERIFICATION.md). Desktop/mobile-sized Chromium is not real-device coverage, and a local warm HTTP baseline is not a load study. CI configures Ubuntu/Windows verification and Semgrep, but configuration does not establish a current remote pass. Formal usability, human approval, real-data accuracy and persistent deployment remain unverified.
+
+Public API read failures now use [diagnostics.ts](../src/server/diagnostics.ts): fixed route templates, `catalog_read_failed`, status 503 and allowlisted error codes only. Raw messages, SQL, paths, request data and stacks are not logged by these API catch blocks. This is limited diagnostic coverage, not a monitoring platform. See [OBSERVABILITY.md](OBSERVABILITY.md) and [SECURITY_REVIEW.md](SECURITY_REVIEW.md).

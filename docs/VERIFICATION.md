@@ -1,5 +1,13 @@
 # Quiet Cue Verification Record
 
+## Current Evidence Index
+
+This file preserves historical execution records without changing past unfinished checks into passes. Current final V0.3.0 preparation results are in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md). Statements such as "no SAST configured" below describe their recorded historical environment, not the current CI configuration.
+
+## V0.3 Supplied Historical Reference
+
+The final-preparation request supplied a reference of 11 public Synthetic workspaces plus one hidden fixture, 366 Synthetic feedback rows, 46 Node tests, 28 browser tests, prior Ubuntu/Windows/security CI passes, prior Semgrep zero findings and prior audit zero known vulnerabilities. This is a **team-supplied historical reference**, not an independently rerun or authenticated remote artifact in this preparation. No run IDs or human sign-offs were supplied. Current scans/tests must be read separately; new dependency advisories can invalidate old audit outcomes.
+
 ## V0.2 Final Verification - 2026-11-16
 
 Executed locally on macOS arm64 with Node 22.23.4. All current application workspaces and feedback are Synthetic; no real collection or human evidence review is claimed.

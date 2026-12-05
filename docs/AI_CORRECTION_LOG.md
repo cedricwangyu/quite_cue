@@ -73,3 +73,35 @@ Entries 1-5 and the environment notes above preserve the earlier V0.1 history. T
 ### V0.2 Evidence Boundary
 
 The confirmed slice comprises 44 passing Node tests and eight passing focused noise browser checks. Full browser-suite verification is handled separately in [VERIFICATION.md](VERIFICATION.md), without a full-suite result asserted here. No dedicated SAST workflow is configured and Semgrep/CodeQL are not installed locally. No formal load test, human PR review, human usability study, real-device browser test, or Windows/remote CI proof is claimed. Field validation and Synthetic approval fixtures are not real-source authenticity evidence.
+
+## V0.3.0 Final Preparation - 2026-12-04 PST
+
+Earlier entries retain their original historical scope. This section records new observed work, not human approval. UTC execution timestamps may fall on December 5 while the local date is December 4.
+
+### 9. Raw API Exceptions in Server Logs
+
+- Detection: Reading all three public API catch blocks showed logging of original exception messages despite generic response bodies.
+- Risk: Database paths, SQL or sensitive configuration could enter server logs.
+- Correction: Centralize fixed-route structured events with allowlisted codes; never log the caught message, stack or request values.
+- Regression: `tests/diagnostics.test.ts` injects a path/SQL message, unsafe code and non-Error value. General/noise API failure tests retain generic 503 behavior.
+- Verification: The initial focused three-file set passed 3/3. Current final results are in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md). Human approval remains pending.
+
+### 10. New Development Dependency Advisories
+
+- Detection: Final clean `npm ci` reported one high and one critical affected package; `npm audit --json` identified cross-spawn Windows command/argument injection and minimatch compile/cache/escape advisories.
+- Root cause: Previously safe locked versions (`cross-spawn` 7.0.6 and scoped minimatch 11.0.5) entered newly reported affected ranges.
+- Correction: Use `cross-spawn ^7.1.1` and scoped minimatch `^11.0.10`, update the lockfile, and repeat clean installation. No force downgrade or production feature change.
+- Regression: The lockfile version-floor test excludes the identified ranges; the header test also checks both required Google Fonts hosts.
+- Verification: Focused security tests passed 2/2, zero-warning lint passed, and repeated audit reported zero known vulnerabilities. ESLint 9's unsupported-version notice remains a documented maintenance risk.
+
+### 11. Spec-Conformance and Demo Evidence Gaps
+
+- Detection: Existing tests covered accented case matching, but did not explicitly define Unicode normalization or surrogate-pair length boundaries; repeatability evidence did not compare complete CLI database rows.
+- Correction: Add tests for lowercase without NFC normalization, non-Latin matching, raw 100 UTF-16 units, an empty database, full fixed-reference reseeding, current-time exact demo buckets and rollback after retained real ID conflicts. Existing lifecycle/import tests are retained.
+- Verification: New demo tests passed 3/3; focused catalog/ranking tests passed 20/20. These define existing behavior, not a new search algorithm or real-user acceptance.
+
+### 12. Documentation Drift and Delivery Artifacts
+
+- Detection: Package version 0.3.0 conflicted with current V0.2 headings, unfinished current counts and obsolete no-SAST claims. A tracked root `.DS_Store` was found.
+- Correction: Separate current evidence from historical records; add English operational, architecture, governance and licensing materials. Remove only the tracked system metadata; retain course-report files and historical evidence.
+- Verification: Documentation link/script consistency and complete executable gate outcomes are recorded in Final Verification. ADRs, accountability and license decisions remain Pending Human Confirmation.

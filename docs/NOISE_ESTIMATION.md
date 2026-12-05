@@ -1,4 +1,4 @@
-# Historical Noise Estimation (V0.2)
+# Historical Noise Estimation (V0.3.0)
 
 ## Scope and Evidence
 
@@ -121,6 +121,6 @@ npm run db:synthetic -- --clear
 
 ## Verification and Limitations
 
-Final V0.2 checks passed 45 Node tests and 28 full-suite browser tests on desktop/mobile-sized Chromium, including ten historical-noise browser checks. TypeScript, ESLint, production build and dependency audit also passed. Full evidence is tracked in [VERIFICATION.md](VERIFICATION.md). The focused run initially exposed a repeated-selection loading bug, which was corrected and rerun successfully as recorded in [AI_CORRECTION_LOG.md](AI_CORRECTION_LOG.md). Additional regressions cover V0.1 database upgrades and delayed older responses after rapid period changes.
+Historical V0.2 checks recorded 45 Node tests and 28 browser tests; those results remain in [VERIFICATION.md](VERIFICATION.md), not as current-run claims. Current release preparation evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md). The repeated-selection loading correction remains recorded in [AI_CORRECTION_LOG.md](AI_CORRECTION_LOG.md). Regressions include database upgrades, delayed older responses, current-time demo initialization, full fixed-reference reproducibility and protected import/lifecycle rollback.
 
-No dedicated SAST is configured, and Semgrep/CodeQL are not installed locally. There is no formal load test, human PR review, human usability study, real-device browser result, Windows hardware result, or remote CI proof. UTC buckets do not model venue-local behavior. Sample counts do not validate accuracy, representativeness, or authenticity. Real collection is not a V0.2 deliverable.
+CI configures dedicated Semgrep scanning; actual current scan outcomes are in Final Verification. There is no new formal load test, human approval, usability study, real-device Safari result or Windows/Linux execution claimed here. UTC buckets do not model venue-local behavior. Sample counts do not validate accuracy, representativeness or authenticity. Real collection is not a current deliverable.

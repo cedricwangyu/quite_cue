@@ -62,6 +62,7 @@ test("Unknown detail attributes and unpublished not found", async ({ page }) => 
   await page.goto("/workspaces/10");
   await expect(page.getByRole("heading", { name: "Cloudberry Lounge" })).toBeVisible();
   await expect(page.locator(".detail-amenities dd").filter({ hasText: "Unknown" })).toHaveCount(6);
+  await expect(page.getByText("Environment attributes are fictional demonstration values, not collected observations or real-time conditions.", { exact: true })).toBeVisible();
   const result = await page.goto("/workspaces/12");
   expect(result?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Workspace not found." })).toBeVisible();

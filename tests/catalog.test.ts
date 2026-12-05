@@ -31,6 +31,19 @@ test("AND filters combine with search; Unknown is not true", () => {
     assert.equal(searchWorkspaces({ search: "", wifi: true, outlets: true, group: true }, database).length, 3);
   } finally { database.close(); }
 });
+test("Unicode search follows lowercase without normalization and empty datasets remain empty", () => {
+  const database = new DatabaseSync(":memory:");
+  try {
+    createSchema(database);
+    assert.deepEqual(searchWorkspaces({ search: "", task: "Remote Work" }, database), []);
+    assert.equal(getWorkspace(1, database), null);
+    insertWorkspace(database, { ...demoData[0], name: "CAF\u00c9 \u6771\u4eac", area: "\u00c5rea" });
+    assert.equal(searchWorkspaces({ search: "caf\u00e9" }, database).length, 1);
+    assert.equal(searchWorkspaces({ search: "\u6771\u4eac" }, database).length, 1);
+    assert.equal(searchWorkspaces({ search: "\u00e5REA" }, database).length, 1);
+    assert.equal(searchWorkspaces({ search: "CAFE\u0301" }, database).length, 0);
+  } finally { database.close(); }
+});
 test("only published details are readable", () => {
   const database = fixture();
   try { assert.equal(getWorkspace(12, database), null); assert.equal(getWorkspace(999, database), null); assert.equal(getWorkspace(1, database)?.name, "Willow Reading Library"); }
